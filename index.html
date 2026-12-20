@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Loom // Daily Micro-Journal & Mood Constellation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: #0b0d14;
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.4px; color: #f8fafc; }
+    .brand p { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+    .streak {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .card {
+      background: #131722;
+      border: 1px solid #232a3d;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .mood-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mood-btn {
+      background: #1b2131;
+      border: 1px solid #2c364f;
+      color: #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .mood-btn span.emoji { font-size: 1.25rem; }
+    .mood-btn.active {
+      border-color: var(--mc);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--mc) 35%, transparent);
+    }
+
+    textarea {
+      width: 100%;
+      background: #0d111a;
+      color: #f8fafc;
+      border: 1px solid #2c364f;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      resize: none;
+      height: 76px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    textarea:focus { border-color: #60a5fa; }
+
+    .compose-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .char-count { font-size: 0.75rem; color: #64748b; }
+    .primary-btn {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .ghost-btn {
+      background: #1b2131;
+      color: #cbd5e1;
+      border: 1px solid #2c364f;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .section-head h2 { font-size: 0.92rem; color: #e2e8f0; }
+
+    .constellation-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 28px;
+      align-items: center;
+    }
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .dot:hover { transform: scale(1.3); }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 160px;
+      background: #0d111a;
+      color: #f8fafc;
+      border: 1px solid #2c364f;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .entries {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .entry {
+      background: #0d111a;
+      border: 1px solid #202738;
+      border-left: 4px solid var(--mc);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .entry-mood { color: var(--mc); font-weight: 700; }
+    .entry-text { font-size: 0.92rem; line-height: 1.5; color: #f1f5f9; }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding-left: 8px;
+    }
+    .del-btn:hover { color: #f87171; }
+    .empty { font-size: 0.85rem; color: #64748b; text-align: center; padding: 18px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Loom</h1>
+        <p>One line a day. Private on your device.</p>
+      </div>
+      <div class="streak" id="streakBadge">0 entries</div>
+    </header>
+
+    <div class="card">
+      <div class="mood-row" id="moodRow">
+        <button class="mood-btn active" style="--mc:#34d399" data-mood="Calm" data-emoji="🌿" data-color="#34d399" onclick="pickMood(this)">
+          <span class="emoji">🌿</span><span>Calm</span>
+        </button>
+        <button class="mood-btn" style="--mc:#fbbf24" data-mood="Bright" data-emoji="☀️" data-color="#fbbf24" onclick="pickMood(this)">
+          <span class="emoji">☀️</span><span>Bright</span>
+        </button>
+        <button class="mood-btn" style="--mc:#60a5fa" data-mood="Focused" data-emoji="🎯" data-color="#60a5fa" onclick="pickMood(this)">
+          <span class="emoji">🎯</span><span>Focused</span>
+        </button>
+        <button class="mood-btn" style="--mc:#a78bfa" data-mood="Reflective" data-emoji="🌙" data-color="#a78bfa" onclick="pickMood(this)">
+          <span class="emoji">🌙</span><span>Reflect</span>
+        </button>
+        <button class="mood-btn" style="--mc:#fb7185" data-mood="Heavy" data-emoji="🌧️" data-color="#fb7185" onclick="pickMood(this)">
+          <span class="emoji">🌧️</span><span>Heavy</span>
+        </button>
+      </div>
+
+      <textarea id="noteInput" maxlength="200" placeholder="Capture one moment, thought, or win from right now..."></textarea>
+      <div class="compose-footer">
+        <span class="char-count" id="charCount">0 / 200</span>
+        <button class="primary-btn" onclick="saveEntry()">Save Moment</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>Mood Constellation</h2>
+        <button class="ghost-btn" onclick="exportBackup()">Export JSON</button>
+      </div>
+      <div class="constellation-grid" id="constellation"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input type="text" class="search-input" id="searchInput" placeholder="Search past moments..." oninput="render()" />
+        <button class="ghost-btn" onclick="surpriseMe()">Random Memory</button>
+      </div>
+      <div class="entries" id="entriesList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'loom_micro_journal_v1';
+    let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let selectedMood = { mood: 'Calm', emoji: '🌿', color: '#34d399' };
+
+    const noteInput = document.getElementById('noteInput');
+    noteInput.addEventListener('input', () => {
+      document.getElementById('charCount').textContent = `${noteInput.value.length} / 200`;
+    });
+
+    function pickMood(btn) {
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedMood = {
+        mood: btn.dataset.mood,
+        emoji: btn.dataset.emoji,
+        color: btn.dataset.color
+      };
+    }
+
+    function saveEntry() {
+      const text = noteInput.value.trim();
+      if (!text) return;
+      const entry = {
+        id: Date.now(),
+        text,
+        mood: selectedMood.mood,
+        emoji: selectedMood.emoji,
+        color: selectedMood.color,
+        time: new Date().toISOString()
+      };
+      entries.unshift(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      noteInput.value = '';
+      document.getElementById('charCount').textContent = '0 / 200';
+      render();
+    }
+
+    function deleteEntry(id) {
+      entries = entries.filter(e => e.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      render();
+    }
+
+    function surpriseMe() {
+      if (entries.length === 0) return;
+      const pick = entries[Math.floor(Math.random() * entries.length)];
+      const d = new Date(pick.time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      alert(`${pick.emoji} ${pick.mood} · ${d}\n\n"${pick.text}"`);
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'loom-memories-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function render() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('streakBadge').textContent =
+        `${entries.length} ${entries.length === 1 ? 'moment' : 'moments'}`;
+
+      const constellation = document.getElementById('constellation');
+      constellation.innerHTML = '';
+      if (entries.length === 0) {
+        constellation.innerHTML = '<span style="font-size:0.8rem;color:#64748b;">Your constellation lights up as you save moments.</span>';
+      } else {
+        entries.slice(0, 60).forEach(e => {
+          const dot = document.createElement('div');
+          dot.className = 'dot';
+          dot.style.background = e.color;
+          dot.style.boxShadow = `0 0 8px ${e.color}88`;
+          dot.title = `${e.mood}: ${e.text}`;
+          dot.onclick = () => {
+            document.getElementById('searchInput').value = e.text.slice(0, 20);
+            render();
+          };
+          constellation.appendChild(dot);
+        });
+      }
+
+      const list = document.getElementById('entriesList');
+      const filtered = entries.filter(e =>
+        e.text.toLowerCase().includes(query) || e.mood.toLowerCase().includes(query)
+      );
+
+      list.innerHTML = '';
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty">No moments saved yet. Write your first line above.</div>';
+        return;
+      }
+
+      filtered.forEach(e => {
+        const dateStr = new Date(e.time).toLocaleString(undefined, {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        const div = document.createElement('div');
+        div.className = 'entry';
+        div.style.setProperty('--mc', e.color);
+        div.innerHTML = `
+          <div class="entry-top">
+            <span class="entry-mood">${e.emoji} ${e.mood}</span>
+            <span>${dateStr}<button class="del-btn" title="Delete" onclick="deleteEntry(${e.id})">✕</button></span>
+          </div>
+          <div class="entry-text"></div>
+        `;
+        div.querySelector('.entry-text').textContent = e.text;
+        list.appendChild(div);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
